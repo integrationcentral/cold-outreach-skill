@@ -15,7 +15,8 @@ from pathlib import Path
 
 CHANNELS = ("email", "linkedin", "instagram")
 DEFAULTS = {"caps": {"email": 10, "linkedin": 10, "instagram": 10}, "followup_days": [3, 7],
-            "send_days": [0, 1, 2, 3, 4], "reply_approval": True, "paused": False}
+            "send_days": [0, 1, 2, 3, 4], "reply_approval": True, "paused": False,
+            "email_start": None}  # YYYY-MM-DD: no cold email before the inbox has finished warming up
 LABELS = {"interested": "replied", "question": "replied", "not_now": "closed",
           "unsubscribe": "suppressed", "bounce": "suppressed"}
 SCHEMA = """
@@ -174,6 +175,8 @@ def due(db, cfg, now=None):
         if step > 0:
             if m["status"] != "active" or now.weekday() not in cfg["send_days"]:
                 continue  # any reply ends the sequence
+            if ch == "email" and cfg.get("email_start") and today < cfg["email_start"]:
+                continue  # still warming up; answers to replies are not held
             if step == 1:
                 if used[ch] >= cfg["caps"].get(ch, 0):
                     continue

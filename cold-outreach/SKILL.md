@@ -36,10 +36,29 @@ If `outreach/profile.md` doesn't exist, interview the person. Ask a few question
 Then:
 1. Run `init`.
 2. Set `outreach/config.json` from their answers: daily caps per channel (0 turns a channel off), follow-up days, sending days, and whether replies need approval.
+   If email is on, offer **Protecting the sending domain** below. It's optional but recommended.
 3. Run `block` for everyone on their never-contact list, including current clients if they say so.
 4. Check each connection works by reading, not sending: the email account, the calendar or booking tool, and a logged-in browser for each DM channel they turned on.
 5. If they turned on LinkedIn DMs, say this once: "LinkedIn's rules don't allow automated messaging and it can restrict accounts that use it. You've chosen to turn it on." Then carry on.
 6. Offer to schedule the daily run (see Scheduling).
+
+## Protecting the sending domain (optional, recommended)
+
+Cold email from a new or badly set up address lands in spam and can damage the domain for all of the business's email. Offer these steps during setup and say why they matter. Each one is the person's choice. If they skip one, note it in the profile and carry on without bringing it up again.
+
+1. **Use a separate domain.** Recommend sending cold email from a second domain close to the main one (for example `hello-brand.com` beside `brand.com`), with its own inbox. The main domain's email is then never at risk. If they choose to send from the main domain, note that in the profile and carry on.
+2. **Check authentication.** Look up the sending domain's DNS records and confirm all three exist: SPF, DKIM and DMARC (for example `dig txt <domain>`, `dig txt _dmarc.<domain>`, and the DKIM selector their email provider names). If one is missing, give them the exact record to add. Don't change DNS yourself.
+3. **Warm up the inbox.** A new inbox needs at least two weeks of warm-up before cold email. Ask whether warm-up is running and since when. Set `"email_start"` in `config.json` to the date warm-up finishes. The rulebook holds all cold email until then. DMs and answers to replies are not held.
+4. **Start low.** Set the email cap to 5 to 10 new people a day. Suggest raising it only after several days with no bounces or spam complaints.
+5. **Watch bounces.** Record every bounce with `reply --label bounce`. If more than about 1 in 20 of the last sends bounced, set `"paused": true` and tell the person. Bounces usually mean bad addresses, so check how the list was built.
+
+### Using Instantly (optional)
+
+Instantly is a warm-up and cold email tool. It fits here in one of two ways. Ask which they want.
+- **Warm-up only (default).** They connect the sending inbox in Instantly and turn warm-up on. It stays on while this skill sends through the email account. Before the first send, and weekly after, ask them to open Instantly and tell you the inbox's warm-up health. If health drops, pause email.
+- **Instantly sends too.** If they'd rather send from Instantly, you still find, write and get approval here. After approval, give them the approved sequences as a file to load into an Instantly campaign, set the email cap to 0 here so nothing sends twice, and record replies they forward to you.
+
+Never ask for an Instantly password or API key in chat.
 
 ## 2. Find
 

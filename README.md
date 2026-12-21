@@ -89,9 +89,27 @@ A small script inside the skill keeps your list and decides what's allowed to se
 - **An opt-out is permanent.** If someone says stop, they're never contacted again, even if they get added a second time.
 - **The never-contact list is checked twice:** when someone is added and again before every send.
 - **Daily caps hold.** Each channel has its own limit for new people per day.
+- **Email waits for warm-up,** if you set a date. No cold email goes out before it.
 - **No weekends,** unless you change the sending days.
 
 During setup you choose whether answers to replies also need your approval or can go out on their own.
+
+## Protecting your domain (optional, recommended)
+
+Cold email sent the wrong way lands in spam and can hurt all of your business's email. During setup, the assistant offers these steps. You can skip any of them, but we recommend all five:
+
+1. **A separate sending domain.** Send cold email from a second domain close to your main one, with its own inbox. Your main email is then never at risk.
+2. **Authentication records.** The assistant checks that your sending domain has its SPF, DKIM and DMARC records, and tells you exactly what to add if one is missing.
+3. **Warm-up.** A new inbox needs at least two weeks of warm-up before cold email. You give the assistant the date warm-up ends, and the safety script holds all cold email until then.
+4. **A low start.** Begin with 5 to 10 new people a day. Raise it only after several clean days.
+5. **Bounce watch.** If too many emails bounce, the assistant pauses email and tells you.
+
+### Using Instantly (optional)
+
+[Instantly](https://instantly.ai) is a warm-up and cold email tool. You can use it two ways:
+
+- **Warm-up only.** Connect your sending inbox in Instantly and turn warm-up on. Leave it on. The skill does the sending through your email account, and asks you for the inbox's warm-up health before the first send.
+- **Sending too.** The skill still finds prospects, writes and gets your approval. It then hands you the approved sequences to load into an Instantly campaign.
 
 ## Good to know
 

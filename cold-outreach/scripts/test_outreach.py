@@ -126,6 +126,16 @@ def test_replies_can_skip_approval_only_when_the_profile_says_so():
     assert ids(db, cfg) == [answer] and first not in ids(db, cfg)
 
 
+def test_email_waits_for_warm_up_to_finish():
+    db, cfg = fresh(email_start="2026-01-19")
+    p = person(db)
+    o.draft(db, cfg, p, "email", 1, "cold email")
+    dm = o.draft(db, cfg, p, "linkedin", 1, "cold dm")
+    o.approve(db, "Sam")
+    assert ids(db, cfg) == [dm]  # only email waits
+    assert len(ids(db, cfg, MON + timedelta(days=14))) == 2
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):

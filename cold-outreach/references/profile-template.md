@@ -42,6 +42,14 @@ Fill every blank during setup. Save as `outreach/profile.md`.
 - Follow-ups: how many, and on which days after the first message:
 - Sending days:
 
+## Email sending setup (optional, recommended)
+Write "skipped" for anything they chose not to do.
+- Sending domain (a separate one from the main domain, or the main one):
+- SPF, DKIM and DMARC confirmed on:
+- Warm-up tool (Instantly or other), and the date warm-up started:
+- First day cold email may go out:
+- Instantly's role: warm-up only, or sending too:
+
 ## Approval
 - Who approves batches:
 - Do answers to replies need approval, or can they go out on their own:
