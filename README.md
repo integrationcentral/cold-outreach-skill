@@ -6,6 +6,8 @@ It works in **Claude Code** and **Codex**. It isn't tied to any industry. You te
 
 **[Download the skill (zip)](https://github.com/integrationcentral/cold-outreach-skill/releases/latest/download/cold-outreach.zip)**
 
+Prefer a PDF? [This guide](Cold-Outreach-Skill-Guide.pdf) · [Short debrief](Cold-Outreach-Skill-Debrief.pdf)
+
 ## What it does
 
 | Step | What happens | Who does it |
