@@ -13,17 +13,17 @@ Nothing here is specific to any business. Everything comes from `outreach/profil
 
 **Only send what the rulebook releases.** `scripts/outreach.py` (next to this file) keeps the prospect list and decides what may go out. Before every send, run `due`. Send only those messages, exactly as written. After each one, run `sent`. If a command prints `REFUSED`, stop that item and tell the person why. Never edit `outreach.db` yourself.
 
-Run it as `python3 <this skill's folder>/scripts/outreach.py --dir outreach <command>` from the person's working folder.
+Run it as `python3 <this skill's folder>/scripts/outreach.py --dir outreach <command>` from the person's working folder. This skill's folder is the one holding this file (`~/.claude/skills/cold-outreach` in Claude Code, `~/.agents/skills/cold-outreach` in Codex).
 
 | Command | What it does |
 |---|---|
 | `init` | Creates `outreach/` with the list and `config.json` |
 | `block "<name, email or domain>"` | Adds to the never-contact list |
 | `add --name --reason [--email] [--linkedin] [--instagram] [--source]` | Adds a prospect. Prints its number |
-| `draft <prospect> --channel email\|linkedin\|instagram --step N --subject "..." --body-file <file>` | Saves a message. Steps 1, 2, 3 are the sequence. Step 0 answers a reply |
-| `review` | Writes `outreach/review.md` with everything waiting for a yes |
+| `draft <prospect> --channel email\|linkedin\|instagram --step N --subject "..." --body-file <file>` | Saves a message. Step 1 is the first message, then one step per follow-up day in the config. Step 0 answers a reply. Saving the same step again replaces it |
+| `review` | Writes `outreach/review.md` with everything waiting for a yes, with each message's number and where it goes |
 | `approve --by "<person's name>" [prospect numbers]` | Records the person's yes. No numbers means everything waiting |
-| `due` | Lists what may be sent right now |
+| `due` | Lists what may be sent right now. Lines starting `held:` say why something is waiting |
 | `sent <message>` | Records that you sent it |
 | `reply <prospect> --label interested\|question\|not_now\|unsubscribe\|bounce --text "..."` | Records a reply and stops the sequence |
 | `booked <prospect> --when "..."` | Records a booked call |
@@ -35,7 +35,13 @@ If `outreach/profile.md` doesn't exist, interview the person. Ask a few question
 
 Then:
 1. Run `init`.
-2. Set `outreach/config.json` from their answers: daily caps per channel (0 turns a channel off), follow-up days, sending days, and whether replies need approval.
+2. Set `outreach/config.json` from their answers:
+   - `"caps"`: new people a day per channel, such as `{"email": 5, "linkedin": 0, "instagram": 0}`. 0 turns a channel off
+   - `"followup_days"`: days after the first message for each follow-up, such as `[3, 7]`
+   - `"send_days"`: weekdays as numbers, Monday is 0. `[0, 1, 2, 3, 4]` is Monday to Friday
+   - `"reply_approval"`: `true` if answers to replies need a yes
+   - `"email_start"`: `"YYYY-MM-DD"`, the first day cold email may go out, or `null`
+   - `"paused"`: `true` stops everything
    If email is on, offer **Protecting the sending domain** below. It's optional but recommended.
 3. Run `block` for everyone on their never-contact list, including current clients if they say so.
 4. Check each connection works by reading, not sending: the email account, the calendar or booking tool, and a logged-in browser for each DM channel they turned on.
@@ -65,7 +71,7 @@ Never ask for an Instantly password or API key in chat.
 Build the list from the sources named in the profile. For each prospect you need:
 - A real business or person who matches the profile's ideal customer
 - A way to reach them that they published themselves. Never guess an email address
-- **One verified reason to contact them**, checked by you today on a page you opened. This is what the first message is about
+- **One verified reason to contact them**, checked by you today on a page you opened. This is what the first message is about. Matching the ideal customer is not a reason by itself. Use the profile's signs of a good fit right now
 
 Skip anyone the profile rules out. `add` each one. It refuses duplicates and never-contact matches for you.
 
@@ -73,10 +79,10 @@ Skip anyone the profile rules out. `add` each one. It refuses duplicates and nev
 
 For each prospect, draft the sequence for every channel that's on and that they have:
 - **Message 1:** who the sender is in one line, the verified reason, the offer, and one clear next step from the profile (reply, link or booking link)
-- **Follow-ups:** shorter, one new angle each. The last one says it's the last
+- **Follow-ups:** shorter, one new angle each. The last one says it's the last. For email, use the first subject with `Re: ` in front
 - Write in the sender's voice from the profile, first person. Plain words, short, one idea per message
 - Use only facts from the profile and what you verified. No invented compliments, results, clients or urgency
-- **Email:** include the sender's mailing address and a plain way to opt out, such as "Reply 'no thanks' and I won't email again"
+- **Email:** include the sender's mailing address and a plain way to opt out, such as "Reply 'no thanks' and I won't email again". An answer to someone's reply doesn't need the opt-out line
 - **DMs:** shorter than email, no links in the first message unless the profile says otherwise
 
 Save each with `draft`.
@@ -89,7 +95,7 @@ Run `review` and show the person `outreach/review.md`. They say yes, or ask for 
 
 ## 5. Send and follow up (the daily run)
 
-1. Run `due`.
+1. Run `due`. If it prints `held:` lines, pass those on to the person in plain words. Don't try to work out another way to send.
 2. Send each message through its channel, exactly as written:
    - **Email:** the connected email account. Follow-ups go in the same thread
    - **LinkedIn or Instagram:** the browser, logged in as the person, to the profile on file
@@ -102,7 +108,7 @@ The rulebook handles the caps, follow-up timing, sending days and stops. Don't w
 
 Each run, read new replies in the inbox and in each DM channel that's on. For each one:
 1. Record it with `reply` and the right label. "Stop", "remove me" and anything like it is `unsubscribe`, with no further message.
-2. For `interested` or `question`, draft an answer as step 0, using only what's in the profile. If the answer isn't there, say the sender will find out, and flag it to the person.
+2. For `interested` or `question`, draft an answer as step 0, using only what's in the profile. If the answer isn't there, say the sender will find out, and ask the person for the answer in the daily summary.
 3. If they want to talk, offer the booking link from the profile, or times from the connected calendar. When a call is set, run `booked`.
 4. The answer goes out like any other message: through `due`, after approval. If the profile turned reply approval off, the rulebook releases it without one.
 

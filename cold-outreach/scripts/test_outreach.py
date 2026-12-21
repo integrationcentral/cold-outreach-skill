@@ -136,6 +136,50 @@ def test_email_waits_for_warm_up_to_finish():
     assert len(ids(db, cfg, MON + timedelta(days=14))) == 2
 
 
+def test_an_empty_list_says_why():
+    db, cfg = fresh(email_start="2026-01-19")
+    o.draft(db, cfg, person(db), "email", 1, "cold")
+    assert "1 waiting for approval" in " ".join(o.holds(db, cfg, MON))
+    assert "2026-01-19" in " ".join(o.holds(db, cfg, MON))
+    assert "paused" in " ".join(o.holds(db, {**cfg, "paused": True}, MON))
+    assert "sending day" in " ".join(o.holds(db, cfg, MON + timedelta(days=5)))
+    o.approve(db, "Sam")
+    assert o.holds(db, {**cfg, "email_start": None}, MON) == []
+
+
+def test_a_step_past_the_last_follow_up_is_refused():
+    db, cfg = fresh(followup_days=[3, 7])
+    p = person(db)
+    o.draft(db, cfg, p, "email", 3, "last one")
+    assert refused(o.draft, db, cfg, p, "email", 4, "could never send")
+
+
+def test_review_shows_the_message_number_and_where_it_goes():
+    db, cfg = fresh()
+    m = o.draft(db, cfg, person(db), "email", 1, "hello")
+    page = o.review(db)
+    assert f"Message {m}:" in page and "owner1@shop1.com" in page
+
+
+def test_never_contact_ignores_punctuation():
+    db, cfg = fresh()
+    o.block(db, "Rival Agency Inc")
+    assert refused(o.add, db, "Rival Agency, Inc.", "x", email="a@b.com")
+    assert refused(o.block, db, "a.-")
+
+
+def test_rewriting_an_answer_replaces_the_one_waiting():
+    db, cfg = fresh()
+    p = person(db)
+    o.reply(db, p, "question", "how much?")
+    a = o.draft(db, cfg, p, "email", 0, "first try")
+    assert o.draft(db, cfg, p, "email", 0, "second try") == a
+    assert o.status(db)["waiting_for_approval"] == 1
+    o.approve(db, "Sam")
+    o.mark_sent(db, cfg, a, MON)
+    assert o.draft(db, cfg, p, "email", 0, "a later answer") != a
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):

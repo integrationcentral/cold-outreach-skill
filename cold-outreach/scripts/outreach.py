@@ -67,14 +67,19 @@ def _prospect(db, pid):
     return p
 
 
+def _plain(text):
+    return "".join(ch for ch in str(text or "").lower() if ch.isalnum())
+
+
 def is_blocked(db, p):
-    hay = " ".join(str(p[k] or "") for k in ("name", *CHANNELS)).lower()
-    return any(r["value"] in hay for r in db.execute("select value from blocked"))
+    """Punctuation and spacing don't matter: "Acme, Inc." matches a block on "acme inc"."""
+    hay = [_plain(p[k]) for k in ("name", *CHANNELS)]
+    return any(_plain(r["value"]) in h for r in db.execute("select value from blocked") for h in hay)
 
 
 def block(db, value):
     value = value.strip().lower()
-    if len(value) < 3:
+    if len(_plain(value)) < 3:
         raise Refused("too short: it would match almost everyone")
     db.execute("insert or ignore into blocked values (?)", (value,))
     db.commit()
@@ -106,27 +111,30 @@ def draft(db, cfg, pid, channel, step, body, subject=""):
         raise Refused(f"no {channel} on file for {p['name']}")
     if not body.strip() or step < 0:
         raise Refused("a message needs text and a step of 0 or more")
-    if step > 0:
-        old = db.execute("select id, sent_at from messages where prospect_id=? and channel=? and step=?",
-                         (pid, channel, step)).fetchone()
-        if old and old["sent_at"]:
-            raise Refused("that step was already sent")
-        if old:
-            db.execute("update messages set subject=?, body=?, approved_hash=null, approved_by=null where id=?",
-                       (subject, body, old["id"]))
-            db.commit()
-            return old["id"]
+    last = len(cfg["followup_days"]) + 1
+    if step > last:
+        raise Refused(f"the sequence ends at step {last}; add a day to followup_days in config.json for more")
     auto = step == 0 and not cfg["reply_approval"]
+    stamp = (_hash(subject, body), "auto") if auto else (None, None)
+    # one unsent message per step; an answer (step 0) that already went out doesn't block the next answer
+    old = db.execute("select id, sent_at from messages where prospect_id=? and channel=? and step=? "
+                     "order by sent_at is not null", (pid, channel, step)).fetchone()
+    if old and old["sent_at"] and step > 0:
+        raise Refused("that step was already sent")
+    if old and not old["sent_at"]:
+        db.execute("update messages set subject=?, body=?, approved_hash=?, approved_by=? where id=?",
+                   (subject, body, *stamp, old["id"]))
+        db.commit()
+        return old["id"]
     cur = db.execute("insert into messages(prospect_id,channel,step,subject,body,approved_hash,approved_by) "
-                     "values (?,?,?,?,?,?,?)", (pid, channel, step, subject, body,
-                                                _hash(subject, body) if auto else None, "auto" if auto else None))
+                     "values (?,?,?,?,?,?,?)", (pid, channel, step, subject, body, *stamp))
     db.commit()
     return cur.lastrowid
 
 
 def _waiting(db):
-    return [m for m in db.execute("select m.*, p.name, p.reason from messages m join prospects p on p.id=m.prospect_id "
-                                  "where m.sent_at is null order by m.prospect_id, m.channel, m.step")
+    return [m for m in db.execute("select m.*, p.name, p.reason, p.email, p.linkedin, p.instagram "
+                                  "from messages m join prospects p on p.id=m.prospect_id where m.sent_at is null order by m.prospect_id, m.channel, m.step")
             if m["approved_hash"] != _hash(m["subject"], m["body"])]
 
 
@@ -137,7 +145,7 @@ def review(db):
             last = m["prospect_id"]
             out.append(f"\n## {m['name']} (prospect {last})\nWhy them: {m['reason']}\n")
         kind = "reply" if m["step"] == 0 else f"step {m['step']}"
-        out.append(f"\n**{m['channel']}, {kind}**" + (f" · subject: {m['subject']}" if m["subject"] else "")
+        out.append(f"\n**Message {m['id']}: {m['channel']}, {kind}, to {m[m['channel']]}**" + (f" · subject: {m['subject']}" if m["subject"] else "")
                    + f"\n\n{m['body']}\n")
     return "".join(out) if last else "Nothing is waiting for approval.\n"
 
@@ -194,11 +202,27 @@ def due(db, cfg, now=None):
     return out
 
 
+def holds(db, cfg, now=None):
+    """Plain reasons something is being held back. Shown with `due` so an empty list explains itself."""
+    now = now or datetime.now()
+    out = []
+    if cfg["paused"]:
+        out.append("everything is paused (\"paused\": true in config.json)")
+    if now.weekday() not in cfg["send_days"]:
+        out.append("today is not a sending day (answers to replies still go)")
+    if cfg.get("email_start") and now.date().isoformat() < cfg["email_start"]:
+        out.append(f"cold email is held until {cfg['email_start']} while the inbox warms up")
+    if n := len(_waiting(db)):
+        out.append(f"{n} waiting for approval (run review)")
+    return out
+
+
 def mark_sent(db, cfg, mid, now=None):
     now = now or datetime.now()
     hit = [d for d in due(db, cfg, now) if d["id"] == mid]
     if not hit:
-        raise Refused(f"message {mid} is not cleared to send, so it must not have been sent")
+        why = "; ".join(holds(db, cfg, now))
+        raise Refused(f"message {mid} is not cleared to send, so it must not have been sent" + (f" ({why})" if why else ""))
     db.execute("update messages set sent_at=? where id=?", (now.isoformat(timespec="seconds"), mid))
     _log(db, hit[0]["prospect_id"], "sent", f"{hit[0]['channel']} step {hit[0]['step']}", now)
 
@@ -275,6 +299,8 @@ def main(argv=None):
             print(f"approved {approve(db, x.by, set(x.prospects) or None)} messages")
         elif x.cmd == "due":
             print(json.dumps(due(db, cfg), indent=2))
+            for h in holds(db, cfg):
+                print(f"held: {h}", file=sys.stderr)
         elif x.cmd == "sent":
             mark_sent(db, cfg, x.message)
             print("recorded")
