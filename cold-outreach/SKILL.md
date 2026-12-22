@@ -20,27 +20,27 @@ Run it as `python3 <this skill's folder>/scripts/outreach.py --dir outreach <com
 | `init` | Creates `outreach/` with the list and `config.json` |
 | `block "<name, email or domain>"` | Adds to the never-contact list |
 | `add --name --reason [--email] [--linkedin] [--instagram] [--source]` | Adds a prospect. Prints its number |
-| `draft <prospect> --channel email\|linkedin\|instagram --step N --subject "..." --body-file <file>` | Saves a message. Step 1 is the first message, then one step per follow-up day in the config. Step 0 answers a reply. Saving the same step again replaces it |
+| `draft <prospect> --channel email\|linkedin\|instagram --step N --subject "..." --body-file <file>` | Saves a message and prints its number. Step 1 is the first message, step 2 the first follow-up, step 3 the second, and so on. Step 0 answers a reply. Saving the same step again replaces it. `--body-file -` reads the text from standard input |
 | `review` | Writes `outreach/review.md` with everything waiting for a yes, with each message's number and where it goes |
 | `approve --by "<person's name>" [prospect numbers]` | Records the person's yes. No numbers means everything waiting |
 | `due` | Lists what may be sent right now. Lines starting `held:` say why something is waiting |
 | `sent <message>` | Records that you sent it |
-| `reply <prospect> --label interested\|question\|not_now\|unsubscribe\|bounce --text "..."` | Records a reply and stops the sequence |
+| `reply <prospect> --label interested\|question\|not_now\|unsubscribe\|bounce --text "..."` | Records a reply and stops the sequence. `unsubscribe` and `bounce` also add them to the never-contact list |
 | `booked <prospect> --when "..."` | Records a booked call |
 | `status` | Totals for the summary |
 
 ## 1. Setup (first time only)
 
-If `outreach/profile.md` doesn't exist, interview the person. Ask a few questions at a time, in plain words. Use `references/profile-template.md` as the list of what you need, and save the answers in that shape. Suggest an answer when they're unsure.
+If `outreach/profile.md` doesn't exist, interview the person. Ask a few questions at a time, in plain words. Use `references/profile-template.md` as the list of what you need, and save the answers in that shape. Suggest an answer when they're unsure. If they have no answer for a blank, write "not given" and move on. Never fill a blank with something they didn't say.
 
 Then:
 1. Run `init`.
-2. Set `outreach/config.json` from their answers:
+2. Set `outreach/config.json` from their answers. `init` starts every channel at 10 a day, so set each channel they didn't choose to 0:
    - `"caps"`: new people a day per channel, such as `{"email": 5, "linkedin": 0, "instagram": 0}`. 0 turns a channel off
    - `"followup_days"`: days after the first message for each follow-up, such as `[3, 7]`
    - `"send_days"`: weekdays as numbers, Monday is 0. `[0, 1, 2, 3, 4]` is Monday to Friday
    - `"reply_approval"`: `true` if answers to replies need a yes
-   - `"email_start"`: `"YYYY-MM-DD"`, the first day cold email may go out, or `null`
+   - `"email_start"`: `"YYYY-MM-DD"`, the first day cold email may go out. Use `null` when there's no warm-up to wait for
    - `"paused"`: `true` stops everything
    If email is on, offer **Protecting the sending domain** below. It's optional but recommended.
 3. Run `block` for everyone on their never-contact list, including current clients if they say so.
@@ -82,7 +82,7 @@ For each prospect, draft the sequence for every channel that's on and that they 
 - **Follow-ups:** shorter, one new angle each. The last one says it's the last. For email, use the first subject with `Re: ` in front
 - Write in the sender's voice from the profile, first person. Plain words, short, one idea per message
 - Use only facts from the profile and what you verified. No invented compliments, results, clients or urgency
-- **Email:** include the sender's mailing address and a plain way to opt out, such as "Reply 'no thanks' and I won't email again". An answer to someone's reply doesn't need the opt-out line
+- **Email:** include the sender's mailing address and a plain way to opt out, such as "Reply 'no thanks' and I won't email again". An answer to someone's reply keeps the mailing address, uses the same `Re: ` subject, and doesn't need the opt-out line
 - **DMs:** shorter than email, no links in the first message unless the profile says otherwise
 
 Save each with `draft`.
@@ -108,7 +108,7 @@ The rulebook handles the caps, follow-up timing, sending days and stops. Don't w
 
 Each run, read new replies in the inbox and in each DM channel that's on. For each one:
 1. Record it with `reply` and the right label. "Stop", "remove me" and anything like it is `unsubscribe`, with no further message.
-2. For `interested` or `question`, draft an answer as step 0, using only what's in the profile. If the answer isn't there, say the sender will find out, and ask the person for the answer in the daily summary.
+2. For `interested` or `question`, draft an answer as step 0, using only what's in the profile. If the answer isn't there, write that you'll check and come back with it, and ask the person for the answer in the daily summary.
 3. If they want to talk, offer the booking link from the profile, or times from the connected calendar. When a call is set, run `booked`.
 4. The answer goes out like any other message: through `due`, after approval. If the profile turned reply approval off, the rulebook releases it without one.
 
