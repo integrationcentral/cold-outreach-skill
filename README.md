@@ -25,22 +25,26 @@ Prefer a PDF? [This guide](Cold-Outreach-Skill-Guide.pdf) · [Short debrief](Col
 ## What you need
 
 - **Claude Code or Codex**, on a Mac or PC
-- **Python 3.9 or later.** Most Macs already have it. To check, open Terminal and run `python3 --version`
+- **Python 3.9 or later.** Most Macs already have it. To check on a Mac, open Terminal and run `python3 --version`. On a PC, open PowerShell and run `python --version`. If the PC doesn't have it, install it from [python.org](https://www.python.org/downloads/) and tick **Add python.exe to PATH** on the first screen
 - **An email account connected to your assistant**, such as the Gmail connector
 - **For booking:** a booking link (Calendly or similar) or a connected calendar
 - **For DMs:** the assistant's browser access turned on, and you logged in to LinkedIn or Instagram in that browser
 
 ## Install
 
-1. [Download the zip](https://github.com/integrationcentral/cold-outreach-skill/releases/latest/download/cold-outreach.zip) and unzip it. You'll get a folder named `cold-outreach`.
+1. [Download the zip](https://github.com/integrationcentral/cold-outreach-skill/releases/latest/download/cold-outreach.zip) and unzip it. On a PC, right-click the zip and choose **Extract All**. You'll get a folder named `cold-outreach`.
 2. Move that folder here:
 
-| Tool | Folder |
-|---|---|
-| Claude Code | `~/.claude/skills/` |
-| Codex | `~/.agents/skills/` |
+| Tool | On a Mac | On a PC |
+|---|---|---|
+| Claude Code | `~/.claude/skills/` | `%USERPROFILE%\.claude\skills\` |
+| Codex | `~/.agents/skills/` | `%USERPROFILE%\.agents\skills\` |
 
-`~` means your home folder. On a Mac, open Finder, press **Cmd + Shift + G**, and paste the path. If the `skills` folder doesn't exist yet, create it.
+**On a Mac:** `~` means your home folder. Open Finder, press **Cmd + Shift + G**, and paste the path.
+
+**On a PC:** open File Explorer, click the address bar, paste the path, and press Enter. `%USERPROFILE%` is your own folder, such as `C:\Users\YourName`.
+
+If the `skills` folder doesn't exist yet, create it. On a PC, if the unzipped folder holds a second `cold-outreach` folder inside it, move the inner one.
 
 3. Restart the app.
 
@@ -141,7 +145,7 @@ Grok can't run the skill, but it's useful for finding more prospects. The skill 
 | Problem | Try this |
 |---|---|
 | The assistant doesn't know the skill | Check the folder is named `cold-outreach` and sits directly inside the skills folder, then restart the app |
-| "python3: command not found" | Install Python from [python.org](https://www.python.org/downloads/) |
+| "python3: command not found", or "Python was not found" on a PC | Install Python from [python.org](https://www.python.org/downloads/). On a PC, tick **Add python.exe to PATH** during the install, then restart the app |
 | A message says REFUSED | That's the safety script. The message next to it says which rule stopped it |
 | Nothing is sending | Ask **What's waiting for approval?** Also check that today is a sending day and that it isn't paused |
 | A follow-up didn't go out | Follow-ups wait for their day, and stop if the person replied |

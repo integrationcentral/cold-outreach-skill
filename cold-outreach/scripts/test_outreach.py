@@ -1,4 +1,7 @@
 """Run: python3 test_outreach.py"""
+import os
+import subprocess
+import sys
 import tempfile
 from datetime import datetime, timedelta
 
@@ -178,6 +181,31 @@ def test_rewriting_an_answer_replaces_the_one_waiting():
     o.approve(db, "Sam")
     o.mark_sent(db, cfg, a, MON)
     assert o.draft(db, cfg, p, "email", 0, "a later answer") != a
+
+def test_accents_and_symbols_survive_on_a_pc():
+    # A Windows PC reads and writes files in an older character set unless told otherwise.
+    d = tempfile.mkdtemp()
+    env = {**os.environ, "LC_ALL": "C", "PYTHONCOERCECLOCALE": "0", "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"}
+    text = "Caf\u00e9 Ren\u00e9e \u2013 \u201chello\u201d \u2713"
+
+    def run(*args, stdin=None):
+        r = subprocess.run([sys.executable, o.__file__, "--dir", d, *args], input=stdin, capture_output=True, env=env)
+        assert r.returncode == 0, r.stderr.decode()
+        return r.stdout
+
+    run("init")
+    run("add", "--name", "Shop", "--reason", "r", "--email", "a@shop.invalid")
+    body = os.path.join(d, "body.txt")
+    with open(body, "w", encoding="utf-8") as f:
+        f.write(text)
+    run("draft", "1", "--channel", "email", "--step", "1", "--subject", "s", "--body-file", body)
+    run("review")
+    with open(os.path.join(d, "review.md"), encoding="utf-8") as f:
+        assert text in f.read()
+    run("draft", "1", "--channel", "email", "--step", "1", "--subject", "s", "--body-file", "-", stdin=(text + " again").encode("utf-8"))
+    run("review")
+    with open(os.path.join(d, "review.md"), encoding="utf-8") as f:
+        assert text + " again" in f.read()
 
 
 if __name__ == "__main__":

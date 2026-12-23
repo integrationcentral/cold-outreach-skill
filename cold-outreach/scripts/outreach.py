@@ -39,7 +39,7 @@ def open_db(folder):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     if not (folder / "config.json").exists():
-        (folder / "config.json").write_text(json.dumps(DEFAULTS, indent=2))
+        (folder / "config.json").write_text(json.dumps(DEFAULTS, indent=2), encoding="utf-8")
     db = sqlite3.connect(folder / "outreach.db")
     db.row_factory = sqlite3.Row
     db.executescript(SCHEMA)
@@ -47,7 +47,7 @@ def open_db(folder):
 
 
 def load_config(folder):
-    return {**DEFAULTS, **json.loads((Path(folder) / "config.json").read_text())}
+    return {**DEFAULTS, **json.loads((Path(folder) / "config.json").read_text(encoding="utf-8-sig"))}
 
 
 def _hash(subject, body):
@@ -282,6 +282,8 @@ def main(argv=None):
     k.add_argument("prospect", type=int), k.add_argument("--when", required=True)
     sub.add_parser("status")
     x = ap.parse_args(argv)
+    for s in (sys.stdin, sys.stdout, sys.stderr):  # a Windows PC defaults to an older character set
+        s.reconfigure(encoding="utf-8")
     db, cfg = open_db(x.dir), load_config(x.dir)
     try:
         if x.cmd == "init":
@@ -289,11 +291,11 @@ def main(argv=None):
         elif x.cmd == "add":
             print(add(db, x.name, x.reason, x.email, x.linkedin, x.instagram, x.source or ""))
         elif x.cmd == "draft":
-            body = sys.stdin.read() if x.body_file == "-" else Path(x.body_file).read_text()
+            body = sys.stdin.read() if x.body_file == "-" else Path(x.body_file).read_text(encoding="utf-8-sig")
             print(draft(db, cfg, x.prospect, x.channel, x.step, body.strip(), x.subject))
         elif x.cmd == "review":
             out = Path(x.dir) / "review.md"
-            out.write_text(review(db))
+            out.write_text(review(db), encoding="utf-8")
             print(out.resolve())
         elif x.cmd == "approve":
             print(f"approved {approve(db, x.by, set(x.prospects) or None)} messages")

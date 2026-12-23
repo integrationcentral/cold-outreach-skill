@@ -13,7 +13,7 @@ Nothing here is specific to any business. Everything comes from `outreach/profil
 
 **Only send what the rulebook releases.** `scripts/outreach.py` (next to this file) keeps the prospect list and decides what may go out. Before every send, run `due`. Send only those messages, exactly as written. After each one, run `sent`. If a command prints `REFUSED`, stop that item and tell the person why. Never edit `outreach.db` yourself.
 
-Run it as `python3 <this skill's folder>/scripts/outreach.py --dir outreach <command>` from the person's working folder. This skill's folder is the one holding this file (`~/.claude/skills/cold-outreach` in Claude Code, `~/.agents/skills/cold-outreach` in Codex).
+Run it as `python3 <this skill's folder>/scripts/outreach.py --dir outreach <command>` from the person's working folder. On a Windows PC, use `python` in place of `python3`, or `py -3` if that is not found. This skill's folder is the one holding this file (`~/.claude/skills/cold-outreach` in Claude Code, `~/.agents/skills/cold-outreach` in Codex).
 
 | Command | What it does |
 |---|---|
@@ -132,4 +132,4 @@ Grok can't run this skill or the rulebook, so use it as an extra researcher. Pas
 
 ## Installing
 
-Copy this folder to `~/.claude/skills/cold-outreach` for Claude Code and `~/.agents/skills/cold-outreach` for Codex. It needs Python 3.9 or later and nothing else.
+Copy this folder to `~/.claude/skills/cold-outreach` for Claude Code and `~/.agents/skills/cold-outreach` for Codex. On a Windows PC, `~` is `%USERPROFILE%`. It works the same on a Mac and a PC. It needs Python 3.9 or later and nothing else.
